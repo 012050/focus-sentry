@@ -59,15 +59,22 @@ python train.py
 ### 4. 웹 서비스 실행
 
 ```powershell
-streamlit run app.py
-# 브라우저: http://localhost:8501 → "▶️ 공부 시작"
+streamlit run app.py        # 실시간 카메라 모드 → http://localhost:8501
+streamlit run app_video.py  # 비디오 평가 모드 → http://localhost:8502
 ```
+
+- **app.py**: 실시간 웹캠 판정 (시작/종료, 경고음, 자동 일시정지, 리포트)
+- **app_video.py**: 녹화 영상을 업로드해 판정·리포트 확인 (카메라 없는 테스트·데모용)
+  - 스크립트 실행도 가능: `python video_eval.py <영상경로> [--threshold 0.8]`
 
 ### 5. 테스트
 
 ```powershell
-python tests/test_decision.py    # 판정 엔진 로직 (모델 불필요)
-python tests/make_synthetic.py   # (선택) 파이프라인 검증용 합성 데이터
+python tests/test_decision.py      # 판정 엔진 로직 (모델 불필요)
+python tests/test_perf_sim.py      # 성능표 시뮬레이션 (경고 성공률, 10분 안정성)
+python tests/bench_inference.py    # GPU 인퍼런스 FPS 벤치마크
+python tests/make_synthetic.py     # (선택) 파이프라인 검증용 합성 데이터
+python tests/make_synthetic_video.py  # (선택) 상태 전환 합성 영상 (E2E 테스트)
 ```
 
 ## 폴더 구조
@@ -75,19 +82,25 @@ python tests/make_synthetic.py   # (선택) 파이프라인 검증용 합성 데
 ```
 focus-sentry/
 ├── app.py                  # Streamlit 웹 서비스 (실시간 카메라 + 리포트)
+├── app_video.py            # Streamlit 비디오 평가 (녹화 영상 판정·리포트)
+├── video_eval.py           # 영상 전체 평가 코어 (app_video·스크립트 공용)
 ├── config.py               # 전역 설정 (클래스, 임계값, 경로)
 ├── dataset.py              # 4클래스 데이터셋 + 증강 + 85/15 분리
 ├── train.py                # MobileNetV3 2단계 학습 + 혼동 행렬
 ├── inference.py            # 모델 로딩 + 실시간 프레임 인퍼런스
 ├── decision.py             # 상태 판정 엔진 (임계값·다수결·지속시간)
-├── report.py               # 리포트 차트 (상태별 시간, 집중 비율)
+├── report.py               # 리포트 차트 (상태별 시간, 집중 비율, 타임라인)
 ├── scripts/
 │   ├── capture.py          # 웹캠 클래스별 영상 촬영
 │   ├── extract_frames.py   # 영상 → 프레임 추출
-│   └── make_sound.py       # 경고음(wav) 합성
+│   ├── make_sound.py       # 경고음(wav) 합성
+│   └── update_plan_pptx.py # (1회용) 중간계획서 pptx PyTorch 전환 수정
 ├── tests/
 │   ├── test_decision.py    # 판정 엔진 스모크 테스트
-│   └── make_synthetic.py   # 파이프라인 검증용 합성 데이터
+│   ├── test_perf_sim.py    # 성능표 시뮬레이션 (경고 성공률·안정성)
+│   ├── bench_inference.py  # GPU FPS 벤치마크
+│   ├── make_synthetic.py   # 파이프라인 검증용 합성 데이터
+│   └── make_synthetic_video.py  # 상태 전환 합성 영상 (E2E)
 ├── data/                   # (생성물) raw/videos + processed
 ├── models/                 # (생성물) best.pt, metrics.json, confusion.png
 └── assets/warning.wav      # (생성물) 경고음

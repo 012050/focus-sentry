@@ -22,6 +22,7 @@ def _transforms_train() -> transforms.Compose:
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomRotation(15),
         transforms.ColorJitter(brightness=0.25, contrast=0.25),
+        transforms.GaussianBlur(kernel_size=3, p=0.3),  # 압축·초점 아티팩트 대응
         transforms.ToTensor(),                    # [0, 1]
         transforms.Normalize([0.5] * 3, [0.5] * 3),  # → [-1, 1]
     ])

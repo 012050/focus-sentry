@@ -12,3 +12,5 @@ pandas==3.1.2
 pillow==13.0.0
 numpy==2.5.5
 tqdm==4.70.1
+# (선택) 중간계획서 pptx 자동 수정 스크립트용
+python-pptx==1.0.2

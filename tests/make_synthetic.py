@@ -18,19 +18,20 @@ from config import CLASSES, IMG_DIR, IMG_SIZE, SEED
 def make(cls: str, rng: np.random.Generator) -> np.ndarray:
     s = IMG_SIZE
     if cls == "focusing":
-        img = np.full((s, s, 3), (225, 215, 195), np.uint8)     # 밝은 책상
-        cv2.rectangle(img, (50, 90), (174, 200), (160, 140, 110), -1)  # 노트
-        cv2.line(img, (60, 120), (160, 125), (80, 70, 60), 2)
+        img = np.full((s, s, 3), (230, 220, 200), np.uint8)     # 밝은 책상
+        cv2.rectangle(img, (45, 85), (179, 205), (165, 145, 115), -1)  # 큰 노트
+        cv2.line(img, (55, 115), (165, 120), (80, 70, 60), 3)
+        cv2.line(img, (55, 150), (165, 155), (80, 70, 60), 3)
     elif cls == "drowsy":
         img = np.full((s, s, 3), (45, 55, 75), np.uint8)        # 어두운 배경
-        cv2.ellipse(img, (112, 150), (45, 70), 15, 0, 360, (30, 35, 50), -1)  # 숙인 머리
+        cv2.ellipse(img, (112, 145), (55, 80), 15, 0, 360, (25, 30, 45), -1)  # 큰 숙인 머리
     elif cls == "phone":
-        img = np.full((s, s, 3), (120, 115, 110), np.uint8)     # 회색 배경
-        cv2.rectangle(img, (95, 100), (135, 170), (250, 250, 255), -1)  # 휴대폰 화면
-        cv2.rectangle(img, (90, 95), (140, 175), (90, 85, 80), 3)
+        img = np.full((s, s, 3), (90, 90, 100), np.uint8)       # 차가운 회색 배경
+        cv2.rectangle(img, (80, 80), (145, 185), (255, 255, 255), -1)  # 큰 흰 화면
+        cv2.rectangle(img, (75, 75), (150, 190), (60, 60, 70), 5)
     else:  # absent
-        img = np.full((s, s, 3), (18, 18, 18), np.uint8)        # 빈 자리
-    noise = rng.integers(-18, 18, img.shape, np.int16)
+        img = np.full((s, s, 3), (8, 8, 8), np.uint8)           # 거의 순흑
+    noise = rng.integers(-12, 12, img.shape, np.int16)
     return np.clip(img.astype(np.int16) + noise, 0, 255).astype(np.uint8)
 
 

@@ -47,6 +47,7 @@ class DecisionEngine:
     warnings: list[Warning] = field(default_factory=list)
     paused: bool = False
     started: bool = False
+    timeline: list = field(default_factory=list)  # (시각, 상태) 변경 이력
 
     _last_t: float = 0.0
     _warned_in_episode: set = field(default_factory=set)
@@ -55,7 +56,7 @@ class DecisionEngine:
     # ── 판정 ─────────────────────────────────────────────
     def feed(self, label: str, conf: float, now: float | None = None):
         """하나의 프레임 판정 결과를 반영. 리턴: 새로 발생한 경고 list."""
-        now = now or time.time()
+        now = time.time() if now is None else now  # 0.0도 유효 (영상 시간)
         dt = now - self._last_t if self._last_t else 0.0
         self._last_t = now
         if dt < 0:
@@ -120,24 +121,26 @@ class DecisionEngine:
                       new_warnings: list[Warning]):
         self.state = new_state
         self.state_since = now
+        self.timeline.append((now, new_state))
         self._warned_in_episode.discard(new_state)
         if new_state != "absent" and self.paused:
-            # 복귀 → 타이머 재시작
+            # 복귀 → 타이머 재시작 (paused_seconds는 feed()에서 프레임마다 누적)
             self.paused = False
-            self.paused_seconds += now - self._paused_at
 
     # ── 세션 관리 ─────────────────────────────────────────
     def start(self, now: float | None = None):
-        now = now or time.time()
+        now = time.time() if now is None else now
         self.reset()
         self.started = True
         self._last_t = now
         self.state_since = now
+        self.timeline = [(now, self.state)]
 
     def reset(self):
         self.votes.clear()
         self.state = "focusing"
         self.state_since = time.time()
+        self.timeline = []
         self.state_seconds = {"focusing": 0.0, "drowsy": 0.0,
                               "phone": 0.0, "absent": 0.0}
         self.focus_seconds = 0.0

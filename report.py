@@ -57,6 +57,33 @@ def focus_pie_fig(summary: dict) -> Figure:
     return fig
 
 
+def timeline_fig(timeline: list, total: float) -> Figure:
+    """상태별 시간 구간 수평 바 (타임라인)."""
+    fig, ax = plt.subplots(figsize=(8, 1.6))
+    prev_t = 0.0
+    for t, state in timeline:
+        color = STATE_COLORS.get(state, "#94a3b8")
+        ax.barh(0, t - prev_t, left=prev_t, height=0.6, color=color,
+                edgecolor="white", linewidth=0.8)
+        if t - prev_t > total * 0.06:  # 좁은 구간은 라벨 생략
+            ax.text((prev_t + t) / 2, 0,
+                    f"{KOREAN_NAMES.get(state, state)}\n{t - prev_t:.0f}s",
+                    ha="center", va="center", fontsize=8, color="white")
+        prev_t = t
+    ax.set_xlim(0, total)
+    ax.set_ylim(-0.5, 0.5)
+    ax.set_yticks([])
+    ax.set_xlabel("시간 (초)")
+    ax.set_title("상태 타임라인")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=STATE_COLORS[c])
+               for c in _ORDER]
+    ax.legend(handles, [KOREAN_NAMES[c] for c in _ORDER],
+              loc="upper center", bbox_to_anchor=(0.5, -0.35),
+              ncol=4, frameon=False)
+    fig.tight_layout()
+    return fig
+
+
 def warnings_table(summary: dict):
     """경고 기록 리스트 (app에서 표시)."""
     out = []
