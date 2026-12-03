@@ -1,0 +1,14 @@
+# focus-sentry — RTX 5080 (CUDA 13) 기준
+# torch/torchvision은 PyTorch 인덱스부터 설치:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1
+torchvision==0.29.1
+opencv-python==5.1.0.95
+streamlit==1.68.0
+streamlit-webrtc==0.79.1
+matplotlib==3.11.2
+scikit-learn==1.9.1
+pandas==3.1.2
+pillow==13.0.0
+numpy==2.5.5
+tqdm==4.70.1
