@@ -120,7 +120,8 @@ def main():
             print(f"완료 {take}/{args.takes}: {out_path}  ({n:.1f} MB)")
             saved.append(out_path)
     finally:
-        cv2.destroyAllWindows()
+        if not args.headless:
+            cv2.destroyAllWindows()
         cap.release()
 
     print("다음 클래스: " + " → ".join(
