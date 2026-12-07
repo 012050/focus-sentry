@@ -40,7 +40,7 @@ def extract(video: Path, cls: str, target_fps: float = 5.0) -> int:
             break
         if idx % step == 0:
             frame = cv2.resize(frame, (IMG_SIZE, IMG_SIZE))
-            cv2.imwrite(str(out_dir / f"{saved:06d}.jpg"), frame,
+            cv2.imwrite(str(out_dir / f"{video.stem}_{saved:04d}.jpg"), frame,
                         [cv2.IMWRITE_JPEG_QUALITY, 90])
             saved += 1
         idx += 1

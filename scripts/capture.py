@@ -36,7 +36,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"video_{datetime.now():%Y%m%d_%H%M%S}.mp4"
 
-    cap = cv2.VideoCapture(args.camera)
+    cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW)
     if not cap.isOpened():
         raise SystemExit(f"카메라 {args.camera}를 열 수 없습니다.")
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.width)
