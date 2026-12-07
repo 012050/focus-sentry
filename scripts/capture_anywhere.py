@@ -9,10 +9,16 @@
   python capture_anywhere.py --class phone    --seconds 45
   python capture_anywhere.py --class absent   --seconds 45
 
+  # 같은 포즈로 연속 3회 (사이에 10초 휴식)
+  python capture_anywhere.py --class focusing --seconds 45 --takes 3
+
+  # SSH 원격 실행 (미리보기 창 없음 — 데스크톱 에이전트가 돌림)
+  python capture_anywhere.py --class absent --seconds 45 --headless --takes 2
+
 저장 위치: <스크립트와 같은 폴더>/videos/<클래스명>/video_YYYYmmdd_HHMMSS.mp4
 
 촬영 후 데스크톱으로 전송 (노트북 PowerShell):
-  scp -r videos\* earth@데스크톱IP:C:/com/codes/focus-sentry/data/raw/videos/
+  scp -r videos\\* earth@데스크톱IP:C:/com/codes/focus-sentry/data/raw/videos/
   ※ videos 폴더 안의 클래스 폴더(focusing/ 등)가 raw/videos/ 바로 아래에
     들어가야 extract_frames.py --all 이 인식합니다.
 """
@@ -43,11 +49,16 @@ def main():
     ap.add_argument("--camera", type=int, default=0, help="카메라 인덱스")
     ap.add_argument("--outdir", type=Path, default=Path(__file__).parent / "videos",
                     help="저장 폴더 (기본: 스크립트 옆 videos/)")
+    ap.add_argument("--headless", action="store_true",
+                    help="미리보기 창 없이 녹화 (SSH 원격 실행용)")
+    ap.add_argument("--takes", type=int, default=1,
+                    help="연속 녹화 횟수 (같은 포즈 유지, 사이에 --gap 쉬기)")
+    ap.add_argument("--gap", type=int, default=10,
+                    help="녹화 사이의 휴식 초 (예: 자세 바꾸는 시간)")
     args = ap.parse_args()
 
     print(f"\n=== {args.cls} ===  {HINTS[args.cls]}")
-    print(f"저장: {args.outdir / args.cls}")
-    print("3초 뒤 시작 (Q: 취소)\n")
+    print(f"저장: {args.outdir / args.cls}  (takes={args.takes}, headless={args.headless})")
 
     cap = cv2.VideoCapture(args.camera)
     if not cap.isOpened():
@@ -58,44 +69,60 @@ def main():
 
     out_dir = args.outdir / args.cls
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"video_{datetime.now():%Y%m%d_%H%M%S}.mp4"
-    writer = cv2.VideoWriter(str(out_path), cv2.VideoWriter_fourcc(*"mp4v"),
-                             args.fps, (args.width, args.height))
 
+    saved = []
     try:
-        # 3초 카운트다운
-        end = time.time() + 3
-        while time.time() < end:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            cv2.putText(frame, f"{int(end - time.time()) + 1}", (20, 60),
-                        cv2.FONT_HERSHEY_SIMPLEX, 3, (0, 0, 255), 4)
-            cv2.imshow("capture", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                raise SystemExit("취소됨")
+        for take in range(1, args.takes + 1):
+            if take > 1:
+                print(f"--- {args.gap}초 후 {take}/{args.takes}회차 시작 ---")
+                time.sleep(args.gap)
 
-        # 촬영
-        end = time.time() + args.seconds
-        while time.time() < end:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            remain = int(end - time.time())
-            cv2.putText(frame, f"{args.cls}  {remain}s", (20, 60),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 255, 0), 2)
-            writer.write(frame)
-            cv2.imshow("capture", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
-                print("중지 (Q)")
-                break
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            suffix = f"_{take}" if args.takes > 1 else ""
+            out_path = out_dir / f"video_{stamp}{suffix}.mp4"
+            writer = cv2.VideoWriter(str(out_path), cv2.VideoWriter_fourcc(*"mp4v"),
+                                     args.fps, (args.width, args.height))
+
+            # 3초 카운트다운 (headless면 미리보기 없이 대기)
+            end = time.time() + 3
+            while time.time() < end:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                if args.headless:
+                    time.sleep(max(0, end - time.time()))
+                    break
+                cv2.putText(frame, f"{int(end - time.time()) + 1}", (20, 60),
+                            cv2.FONT_HERSHEY_SIMPLEX, 3, (0, 0, 255), 4)
+                cv2.imshow("capture", frame)
+                if cv2.waitKey(1) & 0xFF == ord("q"):
+                    raise SystemExit("취소됨")
+
+            # 촬영
+            end = time.time() + args.seconds
+            while time.time() < end:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                if not args.headless:
+                    remain = int(end - time.time())
+                    cv2.putText(frame, f"{args.cls}  {remain}s", (20, 60),
+                                cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0, 255, 0), 2)
+                    cv2.imshow("capture", frame)
+                    if cv2.waitKey(1) & 0xFF == ord("q"):
+                        print("중지 (Q)")
+                        break
+                else:
+                    time.sleep(1 / args.fps)
+                writer.write(frame)
+            writer.release()
+            n = out_path.stat().st_size / 1024 / 1024
+            print(f"완료 {take}/{args.takes}: {out_path}  ({n:.1f} MB)")
+            saved.append(out_path)
     finally:
         cv2.destroyAllWindows()
-        writer.release()
         cap.release()
 
-    n = out_path.stat().st_size / 1024 / 1024
-    print(f"\n완료: {out_path}  ({n:.1f} MB)")
     print("다음 클래스: " + " → ".join(
         c for c in CLASSES if c != args.cls))
 
